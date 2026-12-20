@@ -97,10 +97,4 @@ export const academicDetail = {
   honours: "Dean's List, Semester 1, University of Moratuwa",
 };
 
-export {
-  bioData,
-  coreSkills,
-  projectsList,
-  educationTimeline,
-  clientFeedback,
-};
+export { bioData, educationTimeline, clientFeedback };

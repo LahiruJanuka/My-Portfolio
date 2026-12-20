@@ -43,7 +43,6 @@ export function createStage(canvas, { reducedMotion = false } = {}) {
 
   let reduced = reducedMotion;
   let target = poses.overture;
-  let activeName = "overture";
   let hovered = -1;
   let satelliteScale = instrument.satellites.map(() => 1);
   let raf = 0;
@@ -164,13 +163,7 @@ export function createStage(canvas, { reducedMotion = false } = {}) {
 
   return {
     setPose(name) {
-      if (poses[name]) {
-        target = poses[name];
-        activeName = name;
-      }
-    },
-    getPose() {
-      return activeName;
+      if (poses[name]) target = poses[name];
     },
     setReducedMotion(value) {
       reduced = value;
