@@ -6,7 +6,6 @@ export const bioData = {
   institution: "University of Moratuwa",
   department: "Computer Science & Engineering Undergraduate",
   tagline: "Building autonomous agentic workflows and scalable full-stack applications with mathematical precision.",
-  aboutText: "I am a Computer Science and Engineering undergraduate at the University of Moratuwa, passionate about building meaningful, scalable software. Specializing in Agentic AI architectures and full-stack ecosystems, I bridge the gap between complex algorithmic reasoning and intuitive, fluid user interfaces. Always exploring. Always building.",
   status: "Open for Work / Internships"
 };
 
