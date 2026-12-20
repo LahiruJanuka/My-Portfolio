@@ -1,69 +1,176 @@
-import { ArrowUpRight, Github } from "lucide-react";
-// 1. Import your raw project data array from an external file
-import { projectsList } from "@/data/portfolioData"; 
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { projectEntries } from "@/data/content";
+import { ProjectDossier } from "@/components/ProjectDossier";
 
-export const Projects = () => {
+const hashFor = (slug) => `#project-${slug}`;
+
+export const Projects = ({ onFocusProject }) => {
+  const [openIndex, setOpenIndex] = useState(-1);
+  const [closing, setClosing] = useState(false);
+  const openRef = useRef(-1);
+  const triggerRef = useRef(null);
+  const closeTimer = useRef(0);
+  const savedScroll = useRef(0);
+  const pushedRef = useRef(false);
+
+  useEffect(() => {
+    openRef.current = openIndex;
+  }, [openIndex]);
+
+  useEffect(() => {
+    const previous = window.history.scrollRestoration;
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    return () => {
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = previous;
+      }
+    };
+  }, []);
+
+  const startClose = useCallback(() => {
+    if (openRef.current < 0) return;
+    const projects = document.getElementById("projects");
+    const fallback = projects
+      ? projects.getBoundingClientRect().top + window.scrollY
+      : 0;
+    window.scrollTo(0, savedScroll.current || fallback);
+    setClosing(true);
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpenIndex(-1);
+      setClosing(false);
+      triggerRef.current?.focus({ preventScroll: true });
+    }, 300);
+  }, []);
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const match = window.location.hash.match(/^#project-(.+)$/);
+      const index = match
+        ? projectEntries.findIndex((project) => project.slug === match[1])
+        : -1;
+      if (index >= 0) {
+        window.clearTimeout(closeTimer.current);
+        setClosing(false);
+        setOpenIndex(index);
+      } else {
+        pushedRef.current = false;
+        startClose();
+      }
+    };
+
+    syncFromLocation();
+    window.addEventListener("popstate", syncFromLocation);
+    return () => {
+      window.removeEventListener("popstate", syncFromLocation);
+      window.clearTimeout(closeTimer.current);
+    };
+  }, [startClose]);
+
+  const show = (index, { replace = false } = {}) => {
+    window.clearTimeout(closeTimer.current);
+    setClosing(false);
+    setOpenIndex(index);
+    const url = hashFor(projectEntries[index].slug);
+    if (replace || openRef.current >= 0) {
+      window.history.replaceState({ dossier: url }, "", url);
+    } else {
+      window.history.pushState({ dossier: url }, "", url);
+      pushedRef.current = true;
+    }
+    openRef.current = index;
+  };
+
+  const openFromRow = (index) => {
+    savedScroll.current = window.scrollY;
+    triggerRef.current = document.activeElement;
+    show(index);
+  };
+
+  const step = (direction) => {
+    show(
+      (openIndex + direction + projectEntries.length) % projectEntries.length,
+      { replace: true },
+    );
+  };
+
+  const close = () => {
+    if (pushedRef.current && window.history.state?.dossier) {
+      window.history.back();
+    } else {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+      startClose();
+    }
+  };
+
+  const activeProject = openIndex >= 0 ? projectEntries[openIndex] : null;
+
   return (
-    <section id="projects" className="py-24 relative">
-      <div className="container mx-auto px-6">
-        
-        {/* Section Heading */}
-        <div className="mb-16 text-center max-w-xl mx-auto">
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">
-            Selected <span className="bg-gradient-to-r from-accent to-secondary bg-clip-text text-transparent">Creations</span>
+    <section id="projects" className="section" aria-labelledby="projects-title">
+      <div className="shell">
+        <header className="section-head">
+          <p className="eyebrow">04 / Instruments</p>
+          <h2 id="projects-title" className="section-title">
+            Selected <em>creations</em>.
           </h2>
-          <p className="text-muted-foreground">From architecture to production deployments.</p>
-        </div>
+          <p className="lede">
+            From architecture to production deployments. Open a dossier for the
+            full account of each build.
+          </p>
+        </header>
 
-        {/* 2. Responsive Auto-adjusting Grid Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
-          {projectsList.map((project, idx) => (
-            <div 
-              key={idx} 
-              className="group relative rounded-3xl glass overflow-hidden flex flex-col h-full hover:glow-border transition-all duration-500"
-            >
-              {/* Card Image */}
-              <div className="relative aspect-video overflow-hidden border-b border-white/5 bg-muted/20">
-                <img 
-                  src={project.image} 
-                  alt={project.title} 
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-60" />
-              </div>
-
-              {/* Card Body - flex-grow forces cards to maintain equal heights automatically */}
-              <div className="p-6 flex flex-col flex-grow justify-between">
-                <div>
-                  <h3 className="text-xl font-bold mb-2 group-hover:text-accent transition-colors">{project.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed mb-4">{project.desc}</p>
-                  
-                  {/* Dynamic Tags Wrapper */}
-                  <div className="flex flex-wrap gap-1.5 mb-6">
-                    {project.tags.map((tag, tIdx) => (
-                      <span key={tIdx} className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-purple-200">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Footer Actions */}
-                <div className="flex items-center gap-4 pt-4 border-t border-white/5 mt-auto">
-                  <a href={project.demo} className="flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-accent transition-colors group/link">
-                    Live Demo <ArrowUpRight size={14} className="transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-transform" />
-                  </a>
-                  <a href={project.github} target="_blank" rel="noopener noreferrer" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-all ml-auto">
-                    <Github size={16} />
-                  </a>
-                </div>
-              </div>
-
-            </div>
+        <div className="project-list">
+          {projectEntries.map((project, index) => (
+            <article className="project" key={project.slug}>
+              <h3 style={{ fontWeight: 400 }}>
+                <button
+                  type="button"
+                  className="project-head"
+                  aria-haspopup="dialog"
+                  onClick={() => openFromRow(index)}
+                  onPointerEnter={() => onFocusProject?.(index)}
+                  onPointerLeave={() => onFocusProject?.(-1)}
+                  onFocus={() => onFocusProject?.(index)}
+                  onBlur={() => onFocusProject?.(-1)}
+                >
+                  <span className="project-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="project-thumb" aria-hidden="true">
+                    <img src={project.image} alt="" loading="lazy" />
+                  </span>
+                  <span className="project-title">{project.title}</span>
+                  <span className="project-toggle">
+                    Open dossier
+                    <ArrowUpRight size={12} aria-hidden="true" />
+                  </span>
+                  <span className="project-tags-inline">
+                    {project.tags.join(" / ")}
+                  </span>
+                </button>
+              </h3>
+            </article>
           ))}
         </div>
-
       </div>
+
+      {activeProject && (
+        <ProjectDossier
+          project={activeProject}
+          index={openIndex}
+          total={projectEntries.length}
+          closing={closing}
+          onClose={close}
+          onStep={step}
+        />
+      )}
     </section>
   );
 };

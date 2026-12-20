@@ -1,98 +1,171 @@
-import { Button } from "@/components/Button";
-import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { brand, contact, movements } from "@/data/content";
 
-const navLinks = [
-  { href: "#about", label: "About" },
-  { href: "#projects", label: "Projects" },
-  { href: "#experience", label: "Experience" },
-  { href: "#testimonials", label: "Testimonials" },
-];
+const TICKS = 24;
 
-export const Navbar = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+export function Navbar({ activeId, progress }) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const closeRef = useRef(null);
+  const overlayRef = useRef(null);
+  const active = movements.find((m) => m.id === activeId) ?? movements[0];
+  const filled = Math.round(progress * TICKS);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+    document.body.classList.toggle("is-locked", open);
+    return () => document.body.classList.remove("is-locked");
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    closeRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
-    window.addEventListener("scroll", handleScroll);
+  const trapFocus = (event) => {
+    if (event.key !== "Tab") return;
+    const nodes = overlayRef.current?.querySelectorAll("a[href], button");
+    if (!nodes?.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 transition-all duration-500 ${
-        isScrolled ? "glass-strong py-3" : "bg-transparent py-5"
-      }  z-50`}
-    >
-      {/* Added max-w-7xl and px-4 sm:px-6 for strict horizontal boundaries */}
-      <nav className="w-full max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
-        <a
-          href="#"
-          className="text-xl font-bold tracking-tight hover:text-primary"
-        >
-          JANUX<span className="text-primary">.</span>
+    <>
+      <header className="topbar">
+        <a className="wordmark" href="#overture" aria-label={`${brand} home`}>
+          {brand}
+          <span>.</span>
         </a>
+        <div className="topbar-right">
+          <span className="topbar-note">
+            {active.num} / {active.name}
+          </span>
+          <button
+            ref={triggerRef}
+            type="button"
+            className="index-toggle"
+            aria-expanded={open}
+            aria-controls="index-overlay"
+            onClick={() => setOpen(true)}
+          >
+            <i aria-hidden="true" />
+            Index
+          </button>
+        </div>
+      </header>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-1">
-          <div className="glass rounded-full px-2 py-1 flex items-center gap-1">
-            {navLinks.map((link, index) => (
+      <nav className="rail" aria-label="Movements">
+        <ol>
+          {movements.map((movement) => (
+            <li key={movement.id}>
               <a
-                href={link.href}
-                key={index}
-                className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-surface"
+                href={`#${movement.id}`}
+                aria-current={activeId === movement.id ? "true" : undefined}
               >
-                {link.label}
+                {movement.name}
               </a>
-            ))}
-          </div>
-        </div>
-
-        {/* Desktop Action */}
-        <div className="hidden md:block">
-          <a href="#contact">
-            <Button size="sm">Contact Me</Button>
-          </a>
-        </div>
-
-        {/* Mobile Menu Button */}
-        <button
-          className="md:hidden p-2 text-foreground cursor-pointer focus:outline-none"
-          onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-        >
-          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+            </li>
+          ))}
+        </ol>
       </nav>
 
-      {/* Mobile Menu Dropdown */}
-      {/* 📱 FIXED: Changed position to absolute top-full left-0 w-full to avoid shifting layout rows */}
-      {isMobileMenuOpen && (
-        <div className="absolute top-full left-0 w-full md:hidden glass-strong border-b border-border/10 shadow-xl animate-fade-in">
-          <div className="px-4 sm:px-6 py-6 flex flex-col gap-4 max-w-md mx-auto">
-            {navLinks.map((link, index) => (
-              <a
-                href={link.href}
-                key={index}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="text-base font-medium text-muted-foreground hover:text-foreground py-2 border-b border-white/[0.02]"
-              >
-                {link.label}
-              </a>
-            ))}
+      <div className="readout">
+        <span>
+          Lahiru Januka <span className="readout-label">/ Portfolio 2026</span>
+        </span>
+        <span className="readout-progress" aria-hidden="true">
+          {Array.from({ length: TICKS }, (_, i) => (
+            <i key={i} className={i < filled ? "on" : undefined} />
+          ))}
+        </span>
+        <span className="readout-status">
+          <span className="status-dot" aria-hidden="true" />
+          Open for work
+          <a
+            className="readout-cv"
+            href="/CV.pdf"
+            download="Lahiru_Januka_CV.pdf"
+          >
+            CV ↗
+          </a>
+        </span>
+      </div>
 
-            <a href="#contact" onClick={() => setIsMobileMenuOpen(false)} className="w-full pt-2">
-              <Button size="default" className="w-full justify-center">
-                Contact Me
-              </Button>
-            </a>
-          </div>
+      <div
+        id="index-overlay"
+        ref={overlayRef}
+        className={`index-overlay${open ? " is-open" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Index of movements"
+        inert={!open}
+        onKeyDown={trapFocus}
+      >
+        <div className="index-overlay-head">
+          <span className="mono" style={{ color: "var(--color-brass)" }}>
+            Index / Movements
+          </span>
+          <button
+            ref={closeRef}
+            type="button"
+            className="index-close"
+            onClick={close}
+          >
+            Close
+          </button>
         </div>
-      )}
-    </header>
+
+        <nav className="index-list" aria-label="Index">
+          {movements.map((movement) => (
+            <a
+              key={movement.id}
+              className="index-link"
+              href={`#${movement.id}`}
+              onClick={() => setOpen(false)}
+            >
+              <span className="num">{movement.num}</span>
+              {movement.name}
+            </a>
+          ))}
+        </nav>
+
+        <div className="index-overlay-foot">
+          <span>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          </span>
+          <span style={{ display: "flex", gap: "1.25rem" }}>
+            <a href={contact.github} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <a href={contact.linkedin} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+            <a href="/CV.pdf" download="Lahiru_Januka_CV.pdf">
+              CV
+            </a>
+          </span>
+        </div>
+      </div>
+    </>
   );
-};
+}

@@ -1,48 +1,71 @@
-import { educationTimeline } from "@/data/portfolioData";
-import { GraduationCap } from "lucide-react";
+import {
+  academicDetail,
+  academicRecord,
+  educationTimeline,
+} from "@/data/content";
 
 export const Experience = () => {
   return (
-    <section id="experience" className="py-24 relative">
-      <div className="container mx-auto px-6 max-w-4xl">
-        
-        <div className="mb-16 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-            Timeline & <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Background</span>
+    <section id="experience" className="section" aria-labelledby="record-title">
+      <div className="shell">
+        <header className="section-head">
+          <p className="eyebrow">05 / Record</p>
+          <h2 id="record-title" className="section-title">
+            The academic <em>foundation</em>.
           </h2>
-          <p className="text-muted-foreground">Academic foundations, computational labs, and engineering tracks.</p>
-        </div>
+          <p className="lede">
+            Formal training, measured results and the paper trail behind them.
+          </p>
+        </header>
 
-        <div className="relative pl-6 md:pl-8 border-l border-white/10 space-y-12">
-          {educationTimeline.map((item, idx) => (
-            <div key={idx} className="relative group">
-              <div className="absolute -left-[37px] md:-left-[45px] top-1 p-1.5 rounded-full bg-background border border-primary text-primary">
-                <GraduationCap size={14} />
-              </div>
-              
-              <div className="p-8 rounded-2xl glass hover:bg-white/[0.02] transition-all duration-300">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">{item.role}</h3>
-                    <p className="text-accent text-sm font-medium">{item.company}</p>
-                  </div>
-                  <span className="text-xs font-mono px-3 py-1 rounded-full bg-white/5 text-muted-foreground border border-white/5 h-fit">
-                    {item.period}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-4">{item.description}</p>
-                <div className="flex flex-wrap gap-2">
-                  {item.technologies.map((tech, techIdx) => (
-                    <span key={techIdx} className="px-2.5 py-0.5 rounded-full bg-white/5 text-[11px] font-mono text-muted-foreground border border-white/5">
+        <div className="record-grid">
+          <div className="timeline">
+            {educationTimeline.map((item) => (
+              <article className="timeline-entry" key={item.role}>
+                <p className="timeline-period">{item.period}</p>
+                <h3 className="timeline-role">{item.role}</h3>
+                <p className="timeline-company">{item.company}</p>
+                <p className="timeline-desc">{item.description}</p>
+                <div className="tech-row">
+                  {item.technologies.map((tech) => (
+                    <span className="tech" key={tech}>
                       {tech}
                     </span>
                   ))}
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
 
+          <div className="record-side">
+            <div className="benchmarks">
+              {academicRecord.map((item) => (
+                <div
+                  className={`benchmark${item.wide ? " benchmark--wide" : ""}`}
+                  key={item.label}
+                >
+                  <span>{item.label}</span>
+                  <b>{item.value}</b>
+                </div>
+              ))}
+            </div>
+
+            <div className="record-note">
+              <strong>Academic detail / CV</strong>
+              {academicDetail.school}, {academicDetail.period}.{" "}
+              {academicDetail.stream}. {academicDetail.grades}.{" "}
+              {academicDetail.honours}.
+            </div>
+
+            <a
+              className="btn btn--ghost"
+              href="/CV.pdf"
+              download="Lahiru_Januka_CV.pdf"
+            >
+              Full record (PDF)
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );
