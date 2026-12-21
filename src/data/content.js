@@ -35,11 +35,46 @@ export const contact = {
 
 const projectSlugs = ["portfolio-website", "govi-gnana", "sams", "lms-cms"];
 
-/** Projects with stable URL slugs for the focused dossier view. */
-export const projectEntries = projectsList.map((project, index) => ({
-  ...project,
-  slug: projectSlugs[index] ?? `project-${index + 1}`,
-}));
+/** Responsive WebP variants generated from the original project images. */
+const projectImages = {
+  "/projects/portfolio.jpg": {
+    large: "/projects/portfolio.webp",
+    thumb: "/projects/portfolio-thumb.webp",
+    width: 1023,
+    height: 465,
+  },
+  "/projects/govi-gnana.png": {
+    large: "/projects/govi-gnana.webp",
+    thumb: "/projects/govi-gnana-thumb.webp",
+    width: 1280,
+    height: 720,
+  },
+  "/projects/sams.png": {
+    large: "/projects/sams.webp",
+    thumb: "/projects/sams-thumb.webp",
+    width: 1280,
+    height: 720,
+  },
+  "/projects/lms-cms.png": {
+    large: "/projects/lms-cms.webp",
+    thumb: "/projects/lms-cms-thumb.webp",
+    width: 1280,
+    height: 720,
+  },
+};
+
+/** Projects with stable URL slugs and image variants for the dossier view. */
+export const projectEntries = projectsList.map((project, index) => {
+  const images = projectImages[project.image];
+  return {
+    ...project,
+    slug: projectSlugs[index] ?? `project-${index + 1}`,
+    imageLarge: images?.large ?? project.image,
+    imageThumb: images?.thumb ?? project.image,
+    imageWidth: images?.width,
+    imageHeight: images?.height,
+  };
+});
 
 export const aboutCopy = {
   paragraphs: [

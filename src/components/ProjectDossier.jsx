@@ -66,7 +66,16 @@ export function ProjectDossier({
         </header>
 
         <figure className="dossier-plate">
-          <img src={project.image} alt={`${project.title} interface`} />
+          <picture>
+            <source srcSet={project.imageLarge} type="image/webp" />
+            <img
+              src={project.image}
+              alt={`${project.title} interface`}
+              width={project.imageWidth}
+              height={project.imageHeight}
+              decoding="async"
+            />
+          </picture>
           <figcaption>
             <span>Plate {num}</span>
             <span>{project.tags[0]}</span>

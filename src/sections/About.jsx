@@ -29,13 +29,17 @@ export const About = () => {
           </div>
 
           <figure className="portrait">
-            <img
-              src="/profile-photo.jpg"
-              alt="Lahiru Januka"
-              width="1024"
-              height="1280"
-              loading="lazy"
-            />
+            <picture>
+              <source srcSet="/profile-photo.webp" type="image/webp" />
+              <img
+                src="/profile-photo.jpg"
+                alt="Lahiru Januka"
+                width="640"
+                height="640"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
             <figcaption>
               <span>Plate 01</span>
               <span>Lahiru Januka</span>

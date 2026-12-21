@@ -1,10 +1,44 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createInstrument } from "./instrument";
 import { poses } from "./poses";
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (dt, speed) => 1 - Math.exp(-dt * speed);
+
+/**
+ * A tiny warm studio gradient, prefiltered for roughness-aware reflections.
+ * Much cheaper to build than rendering a full room environment on startup.
+ */
+function makeEnvironment(renderer) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 128);
+  sky.addColorStop(0, "#2a2119");
+  sky.addColorStop(0.45, "#101113");
+  sky.addColorStop(1, "#050506");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 256, 128);
+
+  const glow = ctx.createRadialGradient(172, 34, 0, 172, 34, 70);
+  glow.addColorStop(0, "rgba(255, 214, 160, 0.95)");
+  glow.addColorStop(0.35, "rgba(255, 176, 110, 0.35)");
+  glow.addColorStop(1, "rgba(255, 160, 90, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 128);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environment = pmrem.fromEquirectangular(texture).texture;
+  pmrem.dispose();
+  texture.dispose();
+  return environment;
+}
 
 export function createStage(canvas, { reducedMotion = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
@@ -24,11 +58,9 @@ export function createStage(canvas, { reducedMotion = false } = {}) {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
   camera.position.set(0, 0.35, 9.6);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const envTexture = makeEnvironment(renderer);
   scene.environment = envTexture;
   if ("environmentIntensity" in scene) scene.environmentIntensity = 0.42;
-  pmrem.dispose();
 
   const key = new THREE.DirectionalLight(0xffe6c4, 3.1);
   key.position.set(4, 6, 5);
@@ -64,13 +96,16 @@ export function createStage(canvas, { reducedMotion = false } = {}) {
   };
   const cameraPos = camera.position.clone();
   const clock = new THREE.Clock();
+  let frameAccumulator = 0;
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
     width = Math.max(1, Math.round(rect.width));
     height = Math.max(1, Math.round(rect.height));
     isMobile = width < 760;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.6 : 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5),
+    );
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -90,7 +125,13 @@ export function createStage(canvas, { reducedMotion = false } = {}) {
     raf = requestAnimationFrame(frame);
     if (!running || !visible) return;
 
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const delta = Math.min(clock.getDelta(), 0.05);
+    frameAccumulator += delta;
+    // On phones the instrument is small and slow-moving: 30fps halves the
+    // GPU and main-thread cost with no perceptible difference.
+    if (isMobile && frameAccumulator < 1 / 32) return;
+    const dt = frameAccumulator;
+    frameAccumulator = 0;
     const t = clock.elapsedTime;
     const k = reduced ? 1 : damp(dt, 3.2);
 

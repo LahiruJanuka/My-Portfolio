@@ -144,7 +144,17 @@ export const Projects = ({ onFocusProject }) => {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="project-thumb" aria-hidden="true">
-                    <img src={project.image} alt="" loading="lazy" />
+                    <picture>
+                      <source srcSet={project.imageThumb} type="image/webp" />
+                      <img
+                        src={project.image}
+                        alt=""
+                        width={project.imageWidth}
+                        height={project.imageHeight}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
                   </span>
                   <span className="project-title">{project.title}</span>
                   <span className="project-toggle">
